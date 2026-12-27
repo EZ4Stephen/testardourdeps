@@ -254,18 +254,6 @@ vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/COPYING")
     },
 }
 
-_aubio_pc_content = """\
-prefix=${{pcfiledir}}/../..
-includedir=${{prefix}}/{include_path}
-libdir=${{prefix}}/lib
-
-Name: aubio
-Description: aubio library
-Version: 0.4.9
-Libs: "-L${{libdir}}" -laubio
-Cflags: "-I${{includedir}}"
-"""
-
 def run(cmd, cwd=None):
     print(f"  Running: {' '.join(cmd)}")
     result = subprocess.run(cmd, cwd=cwd, shell=True)
@@ -295,28 +283,6 @@ def install_deps(*packages):
         setup_vcpkg()
     create_ports()
     run([str(_vcpkg_exe), f"--overlay-ports={_overlay_dir}", "install", *packages], cwd=_vcpkg_dir)
-
-def add_aubio_pc(): # Assumes there may be a future where .pc files are made and installed for aubio.
-    installed = _get_installed()
-    for pc_dir, include_path in zip(
-        [installed / "lib/pkgconfig", installed / "debug/lib/pkgconfig"],
-        ["include", "../include"],
-    ):
-        aubio_pc = pc_dir / "aubio.pc"
-        if not aubio_pc.exists():
-            aubio_pc.parent.mkdir(parents=True, exist_ok=True)
-            aubio_pc.write_text(_aubio_pc_content.format(include_path=include_path))
-
-def fix_jack_pc():
-    installed = _get_installed()
-    for pc_dir in [installed / "lib/pkgconfig", installed / "debug/lib/pkgconfig"]:
-        for pc in pc_dir.glob("jack*.pc"):
-            text = pc.read_text()
-            if "Version: 1.9.22" in text:
-                continue
-            if "Version: 1.9" in text:
-                text = text.replace("Version: 1.9", "Version: 1.9.22", 1)
-                pc.write_text(text)
 
 def rename_vamp_hostsdk_lib():
     installed = _get_installed()
@@ -368,8 +334,6 @@ if __name__ == "__main__":
         "readline", "libsigcpp", "glibmm", "cairomm", "pangomm",
     )
 
-    add_aubio_pc()
-    fix_jack_pc()
     rename_vamp_hostsdk_lib()
     rename_vamp_pluginsdk_lib()
     fix_vamp_pc()
